@@ -292,9 +292,14 @@ in {
         proxyPass = "http://127.0.0.1:8096";
         recommendedProxySettings = true;
       };
+      # proxyWebsockets: Jellyfin's /socket carries SyncPlay, remote control
+      # and live session updates; without the Upgrade/Connection headers the
+      # handshake never completes. Set on "/" rather than a separate /socket
+      # location (as Jellyfin's docs do) to match the tailnet vhost below.
       locations."/" = {
         proxyPass = "http://127.0.0.1:8096";
         recommendedProxySettings = true;
+        proxyWebsockets = true;
       };
       locations."~* /Users/AuthenticateByName" = {
         proxyPass = "http://127.0.0.1:8096";
@@ -335,9 +340,12 @@ in {
       useACMEHost = cfg.domain;
 
       extraConfig = jellyfinProxyBuffers;
+      # Websockets on "/" itself, not a separate /socket location: tailscaleAuth
+      # only adds its auth_request to "/", so a /socket block would skip it.
       locations."/" = {
         proxyPass = "http://127.0.0.1:8096";
         recommendedProxySettings = true;
+        proxyWebsockets = true;
       };
     };
     virtualHosts."sonarr.${cfg.domain}" = {
