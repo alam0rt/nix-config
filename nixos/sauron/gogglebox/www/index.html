@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gogglebox</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #e8e2d0; overflow: hidden;
+    font: 14px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  video.off { visibility: hidden; }
+  /* faint scanlines, for the vibe */
+  #crt { position: absolute; inset: 0; pointer-events: none; opacity: .18;
+    background: repeating-linear-gradient(#000 0 1px, transparent 1px 3px); }
+  #bug { position: absolute; top: 12px; left: 14px; letter-spacing: .2em; font-weight: 700; opacity: .55;
+    text-shadow: 0 0 6px #000; }
+  #now { position: absolute; left: 14px; bottom: 12px; max-width: calc(100% - 28px); opacity: .8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px #000; }
+  #sound { position: absolute; top: 10px; right: 12px; font: inherit; color: #fff; cursor: pointer;
+    background: #000a; border: 1px solid #fff5; border-radius: 4px; padding: 6px 10px; }
+  #msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; text-align: center; }
+  #now, #sound, #bug { transition: opacity .8s; }
+  body.idle { cursor: none; }
+  body.idle #now, body.idle #sound { opacity: 0; }
+</style>
+</head>
+<body>
+<video id="a" playsinline muted></video>
+<video id="b" class="off" playsinline muted></video>
+<div id="crt"></div>
+<div id="bug">GOGGLEBOX</div>
+<div id="msg">tuning in…</div>
+<div id="now"></div>
+<button id="sound" type="button">🔇 sound off</button>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const msg = $('msg'), now = $('now'), btn = $('sound');
+  let cur = $('a'), nxt = $('b');
+  let sched = null, starts = [], total = 0, curIdx = -1, skew = 0, errTimer = 0;
+
+  let muted = true;
+  try { muted = localStorage.getItem('gogglebox-sound') !== 'on'; } catch {}
+
+  // ---- clock: server time = Date.now() + skew (best of 5 round trips) ----
+  async function syncClock() {
+    let best = null;
+    for (let i = 0; i < 5; i++) {
+      const t0 = Date.now();
+      const s = parseFloat(await (await fetch('/now', { cache: 'no-store' })).text()) * 1000;
+      const t1 = Date.now();
+      if (!best || t1 - t0 < best.rtt) best = { rtt: t1 - t0, skew: s - (t0 + t1) / 2 };
+    }
+    skew = best.skew;
+  }
+  const serverNow = () => (Date.now() + skew) / 1000;
+
+  // ---- schedule: a looping list of [path, seconds] starting at epoch ----
+  async function loadSchedule() {
+    const s = await (await fetch('/schedule.json', { cache: 'no-cache' })).json();
+    if (!s.items || !s.items.length) throw new Error('empty schedule');
+    const st = []; let t = 0;
+    for (const [, d] of s.items) { st.push(t); t += d; }
+    sched = s; starts = st; total = t;
+  }
+  function position(t) { // -> [clip index, seconds into it]
+    const p = (((t - sched.epoch) % total) + total) % total;
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= p) lo = mid; else hi = mid - 1; }
+    return [lo, p - starts[lo]];
+  }
+  const url = (i) => '/media/' + sched.items[i][0].split('/').map(encodeURIComponent).join('/');
+  const title = (i) => sched.items[i][0].replace(/^.*\//, '').replace(/\.[^.]+$/, '')
+    .replace(/\s*\[[^\]]*\]$/, '').replace(/[_]+/g, ' ').trim();
+
+  function prepare(v, i) {
+    const u = url(i);
+    if (v.dataset.src !== u) { v.dataset.src = u; v.src = u; v.preload = 'auto'; v.load(); }
+  }
+  function seek(v, off) {
+    const go = () => { if (Math.abs(v.currentTime - off) > 0.5) v.currentTime = off; };
+    if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+  }
+
+  // Play whatever is on right now. After 'ended', step to the next clip even if
+  // the clock says we're a hair early, so we never replay the tail of the last one.
+  async function tune(fromEnded = false) {
+    if (!sched) return;
+    clearTimeout(errTimer);
+    let [i, off] = position(serverNow());
+    if (fromEnded && i === curIdx) { i = (i + 1) % sched.items.length; off = 0; }
+    if (nxt.dataset.src === url(i)) [cur, nxt] = [nxt, cur];
+    else prepare(cur, i);
+    curIdx = i;
+    seek(cur, off);
+    cur.muted = muted;
+    cur.classList.remove('off');
+    nxt.classList.add('off');
+    nxt.pause();
+    msg.textContent = '';
+    now.textContent = title(i);
+    try { await cur.play(); }
+    catch { if (!cur.muted) { setMuted(true, false); try { await cur.play(); } catch {} } }
+    prepare(nxt, (i + 1) % sched.items.length);
+  }
+
+  function onError(e) {
+    if (e.target !== cur || !sched) return;
+    const [i, off] = position(serverNow());
+    msg.textContent = 'technical difficulties — please stand by';
+    errTimer = setTimeout(() => tune(true), Math.max(1, sched.items[i][1] - off) * 1000);
+  }
+  for (const v of [$('a'), $('b')]) {
+    v.addEventListener('ended', (e) => { if (e.target === cur) tune(true); });
+    v.addEventListener('error', onError);
+  }
+
+  // Drift check: after buffering stalls, jump back onto the schedule.
+  setInterval(() => {
+    if (!sched || cur.paused || msg.textContent) return;
+    const [i, off] = position(serverNow());
+    if (i !== curIdx) tune();
+    else if (Math.abs(cur.currentTime - off) > 2) cur.currentTime = off;
+  }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tune(); });
+  setInterval(() => loadSchedule().catch(() => {}), 30 * 60 * 1000);
+  setInterval(() => syncClock().catch(() => {}), 10 * 60 * 1000);
+
+  // ---- sound + chrome ----
+  // save=false when the browser forced mute (autoplay policy), so the viewer's
+  // "sound on" choice survives for the next visit.
+  function setMuted(m, save = true) {
+    muted = m;
+    cur.muted = m;
+    btn.textContent = m ? '🔇 sound off' : '🔊 sound on';
+    if (save) try { localStorage.setItem('gogglebox-sound', m ? 'off' : 'on'); } catch {}
+  }
+  btn.addEventListener('click', (e) => { e.stopPropagation(); setMuted(!muted); if (cur.paused) tune(); });
+  document.body.addEventListener('click', () => { if (cur.paused) tune(); });
+  document.body.addEventListener('dblclick', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  });
+  let idle = 0;
+  const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.add('idle'), 3000); };
+  for (const ev of ['mousemove', 'touchstart', 'keydown']) document.addEventListener(ev, wake);
+  wake();
+
+  setMuted(muted, false);
+  Promise.all([syncClock(), loadSchedule()])
+    .then(() => tune())
+    .catch(() => { msg.textContent = 'off air — no schedule yet'; });
+})();
+</script>
+</body>
+</html>
