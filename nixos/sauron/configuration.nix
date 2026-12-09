@@ -134,6 +134,8 @@
   # The Cloudflare solver (byparr) runs in a podman container with IPv4-only egress; Jackett runs on
   # the host and was egressing IPv6, so Cloudflare's cf_clearance issued to the
   # container's IPv4 source was rejected on Jackett's follow-up request.
+  # Prowlarr ignores this file because it sorts IPv6 first itself, so it gets an
+  # IPv6 egress block instead (see media/default.nix).
   environment.etc."gai.conf".text = ''
     precedence ::ffff:0:0/96  100
   '';

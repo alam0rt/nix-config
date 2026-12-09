@@ -119,6 +119,28 @@
   # Applied to both vhosts because both proxy the same Jellyfin instance —
   # tv.samlockart.com is the public one that remote viewers hit, and
   # tv.${cfg.domain} is the tailscale-internal one.
+  # Allowed Hosts for the *arrs (Host-header filtering, new in Radarr 6 /
+  # Prowlarr 3 / Sonarr 4). Left blank, Radarr and Prowlarr raise the "Allowed
+  # Hosts Not Configured" health warning because their Authentication Required
+  # is "Disabled for Local Addresses": anything that can make a browser send a
+  # request to them under any hostname (DNS rebinding) gets the unauthenticated
+  # local UI/API. https://wiki.servarr.com/radarr/system#allowed-hosts-not-configured
+  #
+  # The apps always add localhost, 127.0.0.1, [::1] and the machine name
+  # ("sauron") on top of this list, so recyclarr, janitorr and Prowlarr's app
+  # sync (all on localhost) are unaffected. Listed here: the tailscaleAuth
+  # vhost, plus the LAN and tailnet IPs for direct :port access, which
+  # openFirewall still allows.
+  #
+  # Set through the env var (<APP>__SERVER__ALLOWEDHOSTS), which overrides
+  # config.xml, so the field in the UI no longer takes effect.
+  arrAllowedHosts = name:
+    lib.concatStringsSep "," [
+      "${name}.${cfg.domain}"
+      "192.168.1.109"
+      "100.64.0.4"
+    ];
+
   jellyfinProxyBuffers = ''
     proxy_buffer_size 256k;
     proxy_buffers 32 512k;
@@ -392,6 +414,7 @@ in {
     enable = true;
     dataDir = "/srv/data/radarr";
     openFirewall = true;
+    settings.server.allowedhosts = arrAllowedHosts "radarr";
   };
   users.users.radarr.extraGroups = ["qbittorrent"];
 
@@ -399,6 +422,7 @@ in {
     enable = true;
     dataDir = "/srv/data/sonarr";
     openFirewall = true;
+    settings.server.allowedhosts = arrAllowedHosts "sonarr";
   };
   users.users.sonarr.extraGroups = ["qbittorrent"];
 
@@ -414,6 +438,23 @@ in {
     dataDir = "/srv/data/prowlarr";
     package = pkgs.unstable.prowlarr;
     openFirewall = true;
+    settings.server.allowedhosts = arrAllowedHosts "prowlarr";
+  };
+  # Keep Prowlarr's outbound traffic on IPv4 so Cloudflare cookies from byparr
+  # are valid. byparr runs on podman's IPv4-only bridge, so it clears the
+  # challenge over IPv4 and Cloudflare binds the cf_clearance cookie to that
+  # address. Prowlarr then replays the cookie from the host, and its
+  # HttpHappyEyeballs sorts IPv6 first, ignoring the gai.conf IPv4 preference in
+  # ../configuration.nix. Cloudflare challenges the replay, so 1337x, EZTV and
+  # Uindex all failed with "Cloudflare protection detected" even though byparr
+  # logged "Done". Checked 2026-12-09: the same cookie and UA got 200 over -4
+  # and "Just a moment..." over -6.
+  #
+  # Blocking non-loopback IPv6 makes each IPv6 connect fail at once with EPERM,
+  # and Happy Eyeballs then uses the IPv4 address.
+  systemd.services.prowlarr.serviceConfig = {
+    IPAddressDeny = "::/0";
+    IPAddressAllow = "localhost";
   };
   # The prowlarr module bind-mounts dataDir onto /var/lib/private/prowlarr and
   # also pins it to root:root via tmpfiles, which fights systemd's
@@ -439,7 +480,6 @@ in {
     1900
     7359
   ]; # dlna
-  networking.firewall.allowedTCPPorts = [8191]; # byparr (FlareSolverr-compatible)
 
   users.users.janitorr = {
     uid = 977;
