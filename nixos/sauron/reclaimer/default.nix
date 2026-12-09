@@ -9,7 +9,11 @@
 # on top at weight 1-2. Both playlists were checked with `dedicated check`
 # and `dedicated playlist show` on 0.10.1 against these game files and mods
 # before going in.
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   # Every server name and playlist starts with it; names stay within
   # Reclaimer's 48 characters.
   community = "Jim's Hosting Services";
@@ -39,7 +43,10 @@
       // extra);
 in {
   services.reclaimer = {
-    enable = true;
+    # Off since 2026-12-09: 13 games in the month logged (Nov 9 - Dec 9), all
+    # but one with a single player. Flip back to true to bring it all back;
+    # data, game files and mods are left in place.
+    enable = false;
 
     # /srv/data is an hourly borg target with ~10G free; the game files are
     # ~7 GB of regenerable data, so they live on the public share.
@@ -338,10 +345,13 @@ in {
   # Made before the servers start, which can't mount a missing mod folder.
   # Not tmpfiles: it refuses to create anything under /srv/share/public
   # (nobody) → games (sam), an "unsafe path transition".
-  systemd.services.reclaimer-config.preStart = ''
-    install -d -m 2755 -o sam -g nogroup /srv/share/public/games/halo3-reclaimer
-    install -d -m 2755 -o sam -g nogroup /srv/share/public/games/halo3-reclaimer-mods
-  '';
+  # Gated: with the module off, this alone would define a stub unit.
+  systemd.services = lib.mkIf config.services.reclaimer.enable {
+    reclaimer-config.preStart = ''
+      install -d -m 2755 -o sam -g nogroup /srv/share/public/games/halo3-reclaimer
+      install -d -m 2755 -o sam -g nogroup /srv/share/public/games/halo3-reclaimer-mods
+    '';
+  };
 
   # Server and chat logs (server.log, server.previous.log, chat/*.log) are
   # excluded by the *.log pattern; the full log kept past 20 MB isn't. Films
