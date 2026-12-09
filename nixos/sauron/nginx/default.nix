@@ -4,6 +4,7 @@
   ...
 }: let
   cfg = config.server;
+  cloudflare = import ./cloudflare.nix;
 
   # Assertion: ensure all middleearth vhosts are protected by tailscale auth
   allVhosts = builtins.attrNames config.services.nginx.virtualHosts;
@@ -124,6 +125,9 @@ in {
 
       # Drop clients that stall during header transmission (window-stall leg of the attack).
       client_header_timeout 10s;
+
+      # $from_cloudflare, for vhosts that use cloudflare.onlyCloudflare.
+      ${cloudflare.httpConfig}
     '';
 
     # Only allow PFS-enabled ciphers with AES256
@@ -212,10 +216,12 @@ in {
 
     # Wildcard vhost: <name>.iced.cool → /srv/share/public/www/<name>/
     # Any directory created in /srv/share/public/www/ is automatically served.
+    # *.iced.cool is Cloudflare-proxied, so only Cloudflare edges may connect.
     virtualHosts."wildcard.iced.cool" = {
       serverName = "~^(?<subdomain>.+)\.iced\.cool$";
       forceSSL = true;
       useACMEHost = "iced.cool";
+      extraConfig = cloudflare.onlyCloudflare;
       root = "/srv/share/public/www/$subdomain";
       locations."/" = {
         extraConfig = ''

@@ -307,6 +307,9 @@ in {
     virtualHosts."requests.iced.cool" = {
       forceSSL = true;
       useACMEHost = "iced.cool";
+      # Cloudflare-proxied: refuse direct-to-WAN-IP requests, and key the
+      # login limit_req below on the real visitor rather than the CF edge.
+      extraConfig = (import ../nginx/cloudflare.nix).onlyCloudflare;
       locations."/" = {
         proxyPass = "http://127.0.0.1:${toString config.services.seerr.port}";
         recommendedProxySettings = true;
