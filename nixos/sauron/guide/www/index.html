@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>iced.cool program guide</title>
+<link rel="stylesheet" href="guide.css">
+<script src="guide.js" defer></script>
+</head>
+<body>
+<div id="crt" aria-hidden="true"></div>
+
+<header id="top">
+  <section id="spot" aria-live="polite">
+    <div id="spot-art"><img id="spot-img" alt="" referrerpolicy="no-referrer"></div>
+    <div id="spot-text">
+      <div id="spot-when"></div>
+      <h2 id="spot-title">tuning in…</h2>
+      <div id="spot-sub"></div>
+      <p id="spot-blurb"></p>
+    </div>
+  </section>
+  <section id="ident">
+    <div id="logo"><span>ICED</span><span>CABLE</span></div>
+    <div id="chan">CH 03 · PROGRAM GUIDE</div>
+    <div id="clock">--:--</div>
+    <div id="date"></div>
+    <button id="mode" type="button" title="pause or resume the scroll">❚❚ HOLD</button>
+  </section>
+</header>
+
+<main id="grid" tabindex="0" aria-label="listings">
+  <div id="reel"></div>
+</main>
+
+<footer id="crawl"><div id="crawl-text"></div></footer>
+
+<template id="t-day">
+  <div class="day"><span class="day-name"></span><span class="day-date"></span></div>
+</template>
+<template id="t-row">
+  <div class="row">
+    <div class="time"></div>
+    <div class="ch"><span class="ch-num"></span><span class="ch-name"></span></div>
+    <div class="prog">
+      <div class="prog-title"></div>
+      <div class="prog-sub"></div>
+    </div>
+  </div>
+</template>
+</body>
+</html>

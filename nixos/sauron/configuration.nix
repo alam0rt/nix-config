@@ -33,6 +33,7 @@
     ./reclaimer
     ./gogglebox
     ./muay
+    ./guide
     # ./calibre  # parked: needs an agenix rekey for calibre-web-admin
     # ./models
     # ./llama-cpp

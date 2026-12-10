@@ -1,0 +1,146 @@
+:root {
+  --ink: #fff6d8;
+  --dim: #b9b3d8;
+  --gold: #ffd23f;
+  --cyan: #7ff3ff;
+  --hot: #ff5ea8;
+  --lime: #9dff6a;
+  --bg: #0b0630;
+  --cell: #1d2a9e;
+  --cell2: #15207a;
+  --edge: #4b5cff;
+  --day: #6a1fa8;
+  --font: "Courier New", ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% 30%, #1a0f5c 0%, var(--bg) 70%);
+  color: var(--ink);
+  font: 700 16px/1.25 var(--font);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  text-shadow: 2px 2px 0 #000;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+}
+
+/* scanlines + vignette over everything */
+#crt {
+  position: fixed; inset: 0; pointer-events: none; z-index: 10;
+  background:
+    repeating-linear-gradient(rgba(0,0,0,.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.55) 100%);
+  animation: flick 6s infinite steps(1);
+}
+@keyframes flick { 0%, 97% { opacity: 1 } 98% { opacity: .85 } }
+
+/* ---------- top: spotlight + station ident ---------- */
+#top {
+  display: grid; grid-template-columns: 1fr minmax(220px, 300px); gap: 10px;
+  padding: 10px; min-height: 0;
+}
+#spot {
+  display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start;
+  background: linear-gradient(#2b0f6e, #160848);
+  border: 3px solid var(--edge); outline: 2px solid #000; padding: 10px; height: 230px; overflow: hidden;
+}
+#spot-art {
+  width: 140px; aspect-ratio: 2 / 3; background: #000 repeating-linear-gradient(45deg, #111 0 6px, #1b1b1b 6px 12px);
+  border: 2px solid #000; box-shadow: 0 0 0 2px var(--gold); overflow: hidden; align-self: center;
+}
+#spot-img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.4) contrast(1.1); }
+#spot-img[hidden] { display: none; }
+#spot-when { color: var(--cyan); }
+#spot-title { margin: 4px 0; font-size: 26px; line-height: 1.05; color: var(--gold); }
+#spot-sub { color: var(--dim); }
+#spot-blurb {
+  margin: 8px 0 0; text-transform: none; font-weight: 400; letter-spacing: 0; color: var(--ink);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+#spot.swap { animation: swap .5s steps(4); }
+@keyframes swap { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+#ident {
+  background: linear-gradient(#ffd23f, #ff9a1f); color: #1a0636; text-shadow: none;
+  border: 3px solid #000; padding: 10px; text-align: center;
+  display: flex; flex-direction: column; justify-content: center; gap: 6px; height: 230px;
+}
+#logo { display: flex; justify-content: center; gap: 6px; font-size: 30px; font-style: italic; }
+#logo span:first-child { background: #1a0636; color: var(--gold); padding: 0 8px; transform: skew(-10deg); }
+#logo span:last-child { color: var(--hot); text-shadow: 2px 2px 0 #1a0636; }
+#chan { font-size: 13px; letter-spacing: .2em; }
+#clock { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+#date { font-size: 14px; }
+#mode {
+  font: inherit; font-size: 12px; cursor: pointer; align-self: center;
+  background: #1a0636; color: var(--gold); border: 2px solid #000; padding: 4px 10px;
+}
+
+/* ---------- the scrolling listings ---------- */
+#grid { position: relative; overflow-y: auto; min-height: 0; padding: 0 10px; outline: none; scrollbar-width: none; }
+#grid::-webkit-scrollbar { display: none; }
+.day {
+  display: flex; justify-content: space-between; margin-top: 6px;
+  background: linear-gradient(90deg, var(--day), #2a0b5e);
+  border: 2px solid #000; padding: 6px 12px; color: var(--gold); font-size: 18px;
+}
+.day-date { color: var(--ink); }
+.row {
+  display: grid; grid-template-columns: 110px 140px 1fr; gap: 3px; margin-top: 3px;
+}
+.row > div {
+  background: linear-gradient(var(--cell), var(--cell2));
+  border: 2px solid #000; box-shadow: inset 1px 1px 0 var(--edge);
+  padding: 6px 10px; min-height: 52px;
+}
+.time { color: var(--cyan); display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.ch { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.ch-num { color: var(--gold); font-size: 20px; }
+.ch-name { font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.prog-title { font-size: 18px; }
+.prog-sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.prog-sub .ep { text-transform: none; color: var(--ink); }
+.tag {
+  display: inline-block; font-size: 11px; padding: 0 5px; margin-left: 6px; vertical-align: 2px;
+  border: 1px solid currentColor; text-shadow: none;
+}
+.tag.new { color: var(--gold); }
+.tag.premiere { color: #1a0636; background: var(--cyan); border-color: var(--cyan); }
+.tag.finale { color: #1a0636; background: var(--hot); border-color: var(--hot); }
+.tag.req { color: var(--hot); }
+.tag.ready { color: var(--lime); }
+.tag.film { color: var(--cyan); }
+.row.past > div { filter: saturate(.25) brightness(.7); }
+.row.now .time { color: #1a0636; background: var(--gold); text-shadow: none; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { background: var(--hot); } }
+.row.movie .prog { background: linear-gradient(#5a1a8f, #3c0f66); }
+.empty { padding: 40px; text-align: center; color: var(--dim); }
+
+/* ---------- crawl ---------- */
+#crawl { background: #000; border-top: 3px solid var(--gold); overflow: hidden; white-space: nowrap; padding: 6px 0; }
+#crawl-text { display: inline-block; padding-left: 100%; color: var(--gold); animation: crawl var(--crawl, 60s) linear infinite; }
+@keyframes crawl { to { transform: translateX(-100%); } }
+
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+  #top { grid-template-columns: 1fr; }
+  #ident { height: auto; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+  #logo { font-size: 20px; }
+  #clock { font-size: 26px; }
+  #chan, #date { display: none; }
+  #spot { height: 170px; }
+  #spot-art { width: 90px; }
+  #spot-title { font-size: 19px; }
+  #spot-blurb { -webkit-line-clamp: 2; }
+  .row { grid-template-columns: 70px 70px 1fr; }
+  .row > div { padding: 5px 6px; }
+  .ch-num { font-size: 15px; }
+  .prog-title { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #crawl-text { animation: none; padding-left: 10px; }
+  #crt { animation: none; }
+  .row.now .time { animation: none; }
+}
