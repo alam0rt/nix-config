@@ -1,47 +1,38 @@
 #!/usr/bin/env bash
-
+# Run borg against any of sauron's rsync.net repos from any machine, with no
+# help from sauron: the passphrase and ssh key are decrypted from this repo
+# with a master YubiKey (one touch per session, kept on tmpfs).
+#
+# Usage: scripts/borg.sh REPO [BORG ARGS...]
+#   scripts/borg.sh mordor/srv/data list --last 5
+#   scripts/borg.sh mordor/vault extract ::ARCHIVE srv/vault
+#
+# Repos: mordor/srv/data, mordor/vault, mordor/share/sam, mordor/share/emma.
+# `nixos/sauron/borg/restore-test.sh lock` wipes the secrets.
+#
+# Reads take a lock by default, and the hourly srv-data job breaks any lock
+# before it runs (around :00). For read-only commands, add --bypass-lock.
 set -euo pipefail
 
-# Borg wrapper with environment configured for rsync.net backups
-# Usage: ./borg.sh [REPO_NAME] [BORG ARGS...]
-# Examples:
-#   ./borg.sh mordor/vault list
-#   ./borg.sh mordor/vault info
-#   ./borg.sh mordor/srv/data list --last 5
-#   ./borg.sh mordor/vault extract ::archive-name path/to/restore
-
-REPO_NAME="${1:-mordor/vault}"
-shift || true
-
-export SSH_USERNAME="hk1068"
-REMOTE_HOST="${SSH_USERNAME}.rsync.net"
-BORG_REPO="${SSH_USERNAME}@${REMOTE_HOST}:${REPO_NAME}"
-
-# Repository root directory
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-
-BORG_SECRET_PATH="${REPO_ROOT}/secrets/borg.age"
-
-# Set up Borg environment
-export BORG_REPO
-export BORG_RSH="ssh -i ${HOME}/.ssh/id_rsa"
-export BORG_RELOCATED_REPO_ACCESS_IS_OK="1"
-export BORG_REMOTE_PATH="borg14"
-
-get_secret() {
-    local -r secret_path="$1"
-    local -r secret_dir="$(dirname "${secret_path}")"
-    local -r secret_file="$(basename "${secret_path}")"
-
-    if command -v agenix &> /dev/null && [ -f "${BORG_SECRET_PATH}" ]; then
-        cd "${secret_dir}"
-        agenix -d "${secret_file}"
-    else
-        echo "Error: agenix not found or secrets file missing" >&2
-        exit 1
-    fi
+[[ $# -ge 1 ]] || {
+  sed -n '6,13p' "$0"
+  exit 2
 }
+repo=$1
+shift
 
-export BORG_PASSPHRASE="$(get_secret "${BORG_SECRET_PATH}")"
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+secrets=${XDG_RUNTIME_DIR:-/tmp}/borg-restore-test
+"$root/nixos/sauron/borg/restore-test.sh" unlock
 
-nix-shell -p borgbackup --run "SSH_AUTH_SOCK=$SSH_AUTH_SOCK borg $*"
+export BORG_REPO=hk1068@hk1068.rsync.net:$repo
+export BORG_PASSCOMMAND="cat $secrets/borg-pass"
+export BORG_RSH="ssh -i $secrets/borg-ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+export BORG_REMOTE_PATH=borg14
+export BORG_RELOCATED_REPO_ACCESS_IS_OK=yes
+
+if command -v borg >/dev/null; then
+  exec borg "$@"
+fi
+rev=$(jq -r '.nodes[.nodes.root.inputs["nixpkgs-unstable"]].locked.rev' "$root/flake.lock")
+exec nix shell "github:NixOS/nixpkgs/$rev#borgbackup" -c borg "$@"
