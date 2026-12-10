@@ -92,19 +92,6 @@
     ];
   };
 
-  # Caches that live inside an app's data dir but can be rebuilt, mapped back
-  # into place per service with BindPaths so they stay out of /srv/data (its
-  # 60G quota, its auto-snapshots and the hourly borg job). Currently only
-  # Jellyfin's subtitle cache; see nixos/sauron/media for it and for the
-  # dataset's creation. Not nofail, unlike tdarr-cache: Jellyfin's unit has
-  # RequiresMountsFor on it, and if this mount were skipped, tmpfiles would
-  # create the folder on the root SSD and the cache would fill that instead.
-  # No worse than the other mordor mounts, which aren't nofail either.
-  fileSystems."/srv/cache" = {
-    device = "mordor/cache";
-    fsType = "zfs";
-  };
-
   swapDevices = [
     {
       device = "/var/lib/swapfile";

@@ -419,45 +419,7 @@ in {
   };
   # Don't start Jellyfin until the transcode tmpfs is mounted, otherwise it
   # would write into the underlying dir and get shadowed by the later mount.
-  systemd.services.jellyfin.unitConfig.RequiresMountsFor = [
-    "/var/lib/jellyfin/transcodes"
-    "/srv/cache"
-  ];
-
-  # Jellyfin extracts every subtitle track of a file the first time it's played
-  # (EnableSubtitleExtraction, needed so clients get subtitles without a
-  # burn-in transcode) into <dataDir>/data/subtitles. That path is hardcoded
-  # (PathManager.SubtitleCachePath; 10.11 moved it there from the cache dir),
-  # so no setting can move it. On 2026-12-11 it held 17.8 of the 21G in
-  # /srv/data, 15.75G of it PGS bitmap tracks (.sup) from Blu-ray remuxes,
-  # making it 85% of every hourly borg run and of the restore. Text subtitles
-  # downloaded by Jellyfin are unaffected: SaveSubtitlesWithMedia puts those
-  # next to the video. Everything in here is re-extracted from the media on
-  # demand, so losing it costs nothing.
-  #
-  # The bind mount exists only in Jellyfin's mount namespace. Everything
-  # else, borg and zfs-auto-snapshot included, sees the real, empty
-  # data/subtitles.
-  #
-  # One-off, as root, BEFORE the first switch with this (the mount isn't
-  # nofail, so a missing dataset fails local-fs.target):
-  #
-  #   zfs create -o mountpoint=legacy -o quota=100G -o compression=zstd \
-  #              -o atime=off -o sync=disabled \
-  #              -o com.sun:auto-snapshot=false mordor/cache
-  #
-  # Then after the switch, move the existing cache across (or just delete it;
-  # Jellyfin re-extracts on the next play):
-  #
-  #   systemctl stop jellyfin
-  #   mv /srv/data/jellyfin/data/subtitles/* /srv/cache/jellyfin-subtitles/
-  #   systemctl start jellyfin
-  #
-  # The space only comes back to mordor/data's quota (which counts
-  # snapshots) once the auto-snapshots holding the old files expire.
-  systemd.services.jellyfin.serviceConfig.BindPaths = [
-    "/srv/cache/jellyfin-subtitles:/srv/data/jellyfin/data/subtitles"
-  ];
+  systemd.services.jellyfin.unitConfig.RequiresMountsFor = "/var/lib/jellyfin/transcodes";
 
   services.radarr = {
     enable = true;
@@ -563,13 +525,6 @@ in {
     # lives in plugins/configurations/, not here, so nothing user-owned is inside this symlink.
     "d /srv/data/jellyfin/plugins 0700 jellyfin jellyfin -"
     "L+ /srv/data/jellyfin/plugins/OIDC-RBAC - - - - ${pkgs.jellyfin-plugin-oidc}/lib/jellyfin-plugin-oidc"
-
-    # Both ends of the subtitle-cache BindPaths above. The target has to
-    # exist even when it's empty: after a restore from borg it won't have
-    # been backed up. 0700 matches the module's UMask=0077.
-    "d /srv/cache/jellyfin-subtitles 0700 jellyfin jellyfin -"
-    "d /srv/data/jellyfin/data 0700 jellyfin jellyfin -"
-    "d /srv/data/jellyfin/data/subtitles 0700 jellyfin jellyfin -"
   ];
 
   systemd.services.janitorr = {
