@@ -87,8 +87,9 @@ in {
   services.nginx.virtualHosts."guide.iced.cool" = {
     forceSSL = true;
     useACMEHost = "iced.cool"; # the *.iced.cool wildcard cert (DNS-01)
-    # Any add_header here replaces the http-level ones (HSTS, Referrer-Policy)
-    # for this server, so they are restated. The page renders third-party
+    # Any add_header here replaces ALL the http-level ones (../nginx commonHttpConfig)
+    # for this server, so every one of them is restated; gixy fails the build
+    # if one is missing. The page renders third-party
     # metadata, hence a CSP: own scripts/styles only, posters from TVDB/TMDB.
     extraConfig =
       (import ../nginx/cloudflare.nix).onlyCloudflare
@@ -104,6 +105,7 @@ in {
         add_header Strict-Transport-Security $hsts_header;
         add_header Referrer-Policy no-referrer;
         add_header X-Content-Type-Options nosniff;
+        add_header X-XSS-Protection "1; mode=block";
         add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' https://artworks.thetvdb.com https://image.tmdb.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
       '';
     root = "${./www}";
