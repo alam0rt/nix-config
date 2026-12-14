@@ -11,9 +11,6 @@ pkgs: {
   freecad-mcp = pkgs.callPackage ./freecad-mcp {};
   pi = pkgs.callPackage ./pi {};
   jellyfin-plugin-oidc = pkgs.callPackage ./jellyfin-plugin-oidc {};
-  # Uses nixpkgs-unstable's rustPlatform: Switchyard's Cargo.toml requires
-  # rustc/cargo >= 1.96.1 while the pinned stable nixpkgs ships 1.95.0.
-  switchyard = pkgs.unstable.callPackage ./switchyard {};
   bermuda = pkgs.callPackage ./bermuda {};
   pvpgn-server = pkgs.callPackage ./pvpgn-server {};
   scbw = pkgs.callPackage ./scbw {};
