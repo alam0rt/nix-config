@@ -18,4 +18,5 @@ pkgs: {
   project-reclaimer-dedicated = pkgs.callPackage ./project-reclaimer-dedicated {};
   reclaimer-bot = pkgs.callPackage ./reclaimer-bot {};
   reclaimer-rcon = pkgs.callPackage ./reclaimer-rcon {};
+  bomradar = pkgs.callPackage ./bomradar {};
 }
