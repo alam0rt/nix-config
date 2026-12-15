@@ -4,12 +4,12 @@
 }:
 buildGoModule rec {
   pname = "bomradar";
-  version = "1.2.0";
+  version = "1.3.0";
   src = fetchFromGitHub {
     owner = "alam0rt";
     repo = pname;
     rev = "v${version}";
-    hash = "sha256-u5ELYJHOWurQNHg9Z+kz7KlMkdcAddbhC+aXmajEe3s=";
+    hash = "sha256-RYjDdO4qA19z5Dy+x55poFxjxaPrpRMqYYvF0Ziz6Fg=";
   };
   vendorHash = null; # standard library only
   ldflags = ["-s" "-X main.version=v${version}"];

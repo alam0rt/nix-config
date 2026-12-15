@@ -19,7 +19,7 @@ in {
     wants = ["network-online.target"];
     after = ["network-online.target"];
     serviceConfig = {
-      ExecStart = "${lib.getExe pkgs.bomradar} -addr ${address}";
+      ExecStart = "${lib.getExe pkgs.bomradar} -addr ${address} -wmts https://api.bom.gov.au/apikey/v1";
       Restart = "on-failure";
       RestartSec = "5s";
 
