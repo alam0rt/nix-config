@@ -36,27 +36,36 @@ rec {
     "2c0f:f248::/32"
   ];
 
-  # http-level: $from_cloudflare is 1 when the *TCP peer* is a Cloudflare edge.
-  # Keyed on $realip_remote_addr, not $remote_addr: the realip module (below)
-  # rewrites $remote_addr to the visitor's address before the access phase, so
-  # a geo on $remote_addr would judge the visitor and 403 everyone.
+  # http-level, so it applies to every vhost, proxied or not.
+  #
+  # Real visitor address: CF-Connecting-IP is trusted only when the TCP peer is
+  # in Cloudflare's ranges (Cloudflare overwrites it on every request), so
+  # $remote_addr -- and with it the access log, fail2ban and `limit_req` keys --
+  # is the visitor, not whichever edge forwarded the request. A direct client
+  # is unaffected: its peer is not a Cloudflare range, so the header is ignored.
+  # This used to be in onlyCloudflare only, which left proxied vhosts without it
+  # (requests, library, www) logging edges; fail2ban's nginx-botsearch then
+  # banned the edges themselves (73 of 193 bans, Nov-Dec 2026), locking real
+  # users out of every *.iced.cool site routed through that edge for a day.
+  #
+  # $from_cloudflare is 1 when the *TCP peer* is a Cloudflare edge. Keyed on
+  # $realip_remote_addr, not $remote_addr: the realip module rewrites
+  # $remote_addr to the visitor's address before the access phase, so a geo on
+  # $remote_addr would judge the visitor and 403 everyone.
   httpConfig = ''
+    ${builtins.concatStringsSep "\n" (map (r: "set_real_ip_from ${r};") ranges)}
+    real_ip_header CF-Connecting-IP;
+
     geo $realip_remote_addr $from_cloudflare {
       default 0;
     ${builtins.concatStringsSep "\n" (map (r: "  ${r} 1;") ranges)}
     }
   '';
 
-  # server-level, for a Cloudflare-proxied vhost. Needs httpConfig loaded.
-  #
-  # CF-Connecting-IP is trusted only when the peer is in Cloudflare's ranges
-  # (Cloudflare overwrites it on every request), so $remote_addr -- and with it
-  # logs and `limit_req` keys -- becomes the real visitor instead of whichever
-  # edge forwarded the request.
+  # server-level, for a Cloudflare-proxied vhost. Needs httpConfig loaded
+  # (which also does the real-IP rewrite). Refuses anyone who connects to the
+  # WAN IP directly with this Host header and so skips Cloudflare.
   onlyCloudflare = ''
-    ${builtins.concatStringsSep "\n" (map (r: "set_real_ip_from ${r};") ranges)}
-    real_ip_header CF-Connecting-IP;
-
     if ($from_cloudflare = 0) {
       return 403;
     }

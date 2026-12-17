@@ -126,7 +126,8 @@ in {
       # Drop clients that stall during header transmission (window-stall leg of the attack).
       client_header_timeout 10s;
 
-      # $from_cloudflare, for vhosts that use cloudflare.onlyCloudflare.
+      # Real visitor IP from CF-Connecting-IP (every vhost), and $from_cloudflare
+      # for vhosts that use cloudflare.onlyCloudflare.
       ${cloudflare.httpConfig}
     '';
 

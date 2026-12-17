@@ -12,13 +12,18 @@
     # Ban time (10 minutes default)
     bantime = "10m";
 
-    # Ignore local and tailscale networks
-    ignoreIP = [
-      "10.0.0.0/8"
-      "172.16.0.0/12"
-      "192.168.0.0/16"
-      "100.64.0.0/10" # Tailscale CGNAT range
-    ];
+    # Ignore local and tailscale networks, and Cloudflare's edges. nginx logs
+    # the visitor from CF-Connecting-IP (nginx/cloudflare.nix), but a request
+    # without that header (a Cloudflare Worker, say) still logs the edge, and
+    # banning an edge blocks every real user it carries.
+    ignoreIP =
+      [
+        "10.0.0.0/8"
+        "172.16.0.0/12"
+        "192.168.0.0/16"
+        "100.64.0.0/10" # Tailscale CGNAT range
+      ]
+      ++ (import ./nginx/cloudflare.nix).ranges;
 
     jails = {
       sshd.settings = {
