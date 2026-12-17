@@ -345,7 +345,7 @@ systemctl start <service>
 | Syncthing | `/srv/data/syncthing` | `syncthing:syncthing` | Device keys, folder config |
 | Vaultwarden | `/srv/data/vaultwarden` | `vaultwarden:vaultwarden` | Password vault (SQLite) |
 | Maubot | `/srv/data/maubot` | `maubot:maubot` | Matrix bot DB and plugins |
-| UniFi | `/srv/data/unifi` | `unifi:unifi` | Network controller state |
+| UniFi | `/srv/data/unifi-native` (bind-mounted on `/var/lib/unifi`) | `unifi:unifi` | Network controller state; consistent `.unf` autobackups in `data/backup/autobackup/` |
 
 ### Restoring from ZFS Snapshot (faster, local)
 
