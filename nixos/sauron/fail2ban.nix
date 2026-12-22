@@ -30,6 +30,26 @@
         enabled = true;
       };
 
+      # Count bad credentials, not expired tokens or remote-access policy
+      # refusals (Seerr can retry those successfully). Only the final IP
+      # comes from Jellyfin; the username before it is client-controlled.
+      jellyfin = {
+        filter = {
+          INCLUDES.before = "common.conf";
+          Definition = {
+            _daemon = "jellyfin";
+            journalmatch = "_SYSTEMD_UNIT=jellyfin.service";
+            failregex = ''^%(__prefix_line)s\[\d\d:\d\d:\d\d\] \[INF\] \[\d+\] Jellyfin\.Server\.Implementations\.Users\.UserManager: Authentication request for .* has been denied \(IP: <ADDR>\)\.$'';
+          };
+        };
+        settings = {
+          backend = "systemd";
+          port = "https,8096";
+          findtime = 600;
+          bantime = 3600;
+        };
+      };
+
       # Nginx bad bots and scanners
       nginx-botsearch.settings = {
         enabled = true;
@@ -55,4 +75,9 @@
       };
     };
   };
+
+  # NixOS tracks jail.local for restarts, but not custom filter changes.
+  systemd.services.fail2ban.restartTriggers = [
+    config.environment.etc."fail2ban/filter.d/jellyfin.conf".source
+  ];
 }
