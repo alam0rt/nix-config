@@ -172,6 +172,12 @@ in {
     };
     mordor-share-sam = {
       paths = "/srv/share/sam";
+      # Downloaded models and working files: large, and easy to get again.
+      exclude = [
+        "/srv/share/sam/comfyui/models"
+        "/srv/share/sam/comfyui/.downloads"
+        "/srv/share/sam/btm-hd-films/.cache"
+      ];
       repo = "${repo}:mordor/share/sam";
       doInit = true;
       encryption = {
