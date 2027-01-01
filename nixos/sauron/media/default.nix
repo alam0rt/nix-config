@@ -162,6 +162,23 @@ in {
     package = pkgs.unstable.seerr;
     openFirewall = true;
   };
+  # The upstream module already has DynamicUser and ProtectSystem=strict; this
+  # closes what it leaves open, since strangers can reach this one.
+  # No MemoryDenyWriteExecute: node's JIT needs writable executable memory.
+  systemd.services.seerr.serviceConfig = {
+    CapabilityBoundingSet = "";
+    PrivateUsers = true;
+    ProtectProc = "invisible";
+    # AF_NETLINK is for getifaddrs() and glibc's address lookups.
+    RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK"];
+    RestrictNamespaces = true;
+    LockPersonality = true;
+    SystemCallArchitectures = "native";
+    SystemCallFilter = ["@system-service" "~@privileged"];
+    # Refused syscalls return an error instead of killing the process.
+    SystemCallErrorNumber = "EPERM";
+    UMask = "0077";
+  };
 
   age.secrets."sonarr-api-key" = {
     rekeyFile = ./sonarr-api-key.age;
