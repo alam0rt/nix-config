@@ -36,6 +36,7 @@
     ./guide
     ./radar
     ./comfyui
+    ./opencode
     # ./calibre  # parked: needs an agenix rekey for calibre-web-admin
     # ./models
     # ./llama-cpp

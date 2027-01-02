@@ -1,0 +1,20 @@
+{
+  "enabled_providers": ["desktop"],
+  "model": "desktop/glimmer",
+  "small_model": "desktop/glimmer",
+  "share": "disabled",
+  "autoupdate": false,
+  "provider": {
+    "desktop": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Desktop Radeon",
+      "options": { "baseURL": "http://192.168.1.105:8080/v1", "apiKey": "local" },
+      "models": {
+        "glimmer": {
+          "name": "Muse Glimmer 1.5 Q4_K_XL",
+          "limit": { "context": 131072, "output": 16384 }
+        }
+      }
+    }
+  }
+}
