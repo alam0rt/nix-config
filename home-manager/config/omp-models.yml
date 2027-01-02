@@ -1,0 +1,16 @@
+providers:
+  desktop:
+    baseUrl: http://192.168.1.105:8080/v1
+    api: openai-completions
+    apiKey: local
+    authHeader: false
+    models:
+      - id: glimmer
+        name: Muse Glimmer 1.5 30B Q4_K_XL
+        reasoning: true
+        input: [text]
+        contextWindow: 131072
+        maxTokens: 16384
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+        compat:
+          supportsReasoningEffort: true

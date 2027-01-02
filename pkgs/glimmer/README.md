@@ -2,7 +2,9 @@
 
 The desktop NixOS configuration installs `glimmer` and its on-demand systemd
 user unit. The service uses the RX 9070 XT through Vulkan and listens on
-http://127.0.0.1:8080. Use the model name `glimmer` with the OpenAI-compatible
+http://127.0.0.1:8080 and http://192.168.1.105:8080 without authentication.
+Anyone who can reach the LAN port can use the model. On laptop or desktop,
+run `omp --model desktop/glimmer` to select it in Oh My Pi. Use the model name `glimmer` with the OpenAI-compatible
 API at `/v1`.
 
 The large GGUF stays in the user's home directory. To provision a new machine
