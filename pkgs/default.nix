@@ -2,6 +2,7 @@
 # You can build them using 'nix build .#example'
 pkgs: {
   # example = pkgs.callPackage ./example { };
+  glimmer = pkgs.callPackage ./glimmer {};
   sickle = pkgs.callPackage ./sickle {};
   rolecule = pkgs.callPackage ./rolecule {};
   scaffold = pkgs.callPackage ./scaffold {};

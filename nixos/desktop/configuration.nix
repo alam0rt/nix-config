@@ -14,6 +14,10 @@
     ./hardware-configuration.nix
   ];
 
+  # On-demand user service. Keep the 15.7 GB GGUF outside the Nix store.
+  environment.systemPackages = [pkgs.glimmer];
+  systemd.packages = [pkgs.glimmer];
+
   networking.hostName = "desktop"; # Define your hostname.
   networking.hostId = "cc74da59";
 
